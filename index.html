@@ -283,7 +283,444 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
   <h2>修改历史</h2>
   <div class="m-sub">显示最近 50 次修改。只能撤销一条内容最新的那次修改。</div>
   <div class="history-list" id="historyList"><div class="history-empty">加载中…</div></div>
-  <div…6575 tokens truncated…这条待办已被另一位成员修改，请刷新后重试');return normalizeTodo(r.data);
+  <div class="modal-actions"><button class="btn" id="historyClose">关闭</button></div>
+</div></div>
+
+</div>
+
+<script>
+'use strict';
+
+/* ===== Supabase 凭据 ===== */
+var SUPABASE_URL = 'https://wifvwzxogaxvwtdppgsu.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_8VXbkz71W1A1kkdQiE3Kgg_468S7HRF';
+var APP_URL = 'https://therealkallen.github.io/Travel1/';
+var TRIP_TIME_ZONE = 'Europe/Paris';
+
+/* ===== 全局状态 ===== */
+var supabase = null, map = null, mapLayers = [], mapFailed = false;
+var tripDays = [], travelGuide = [], todoItems = [];
+var guideCityFilter = 'all';
+var historyRows = [];
+
+/* ===== 登录后加载的辅助数据 ===== */
+var spotCN = {};
+var weatherInfo = {};
+var cityCoords = {};
+/* ===== 初始数据 ===== */
+// 私密行程不再写进公开 HTML；登录后仅从 Supabase 加载。
+function makeDefaultTrips() { return []; }
+function makeDefaultGuide() { return []; }
+function makeDefaultTodo() { return []; }
+/* ===== 工具函数 ===== */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function extractCities(str) { return String(str||'').split(/->|→/).map(function(s){ return s.trim(); }).filter(Boolean); }
+function destCity(day) { var cs = extractCities(day.city); return cs.length ? cs[cs.length-1] : ''; }
+function buildRoutePath(days) {
+  var path = [];
+  days.forEach(function(day) {
+    extractCities(day.city).forEach(function(c) {
+      var co = cityCoords[c];
+      if (co) { var last = path[path.length-1]; if (!last || last[0]!==co[0] || last[1]!==co[1]) path.push(co); }
+    });
+  });
+  return path;
+}
+
+/* ===== 数据存取 ===== */
+function loadData() {
+  tripDays = makeDefaultTrips();
+  travelGuide = makeDefaultGuide();
+  todoItems = makeDefaultTodo();
+}
+function persist() {
+  // 数据仅保存在当前内存和 Supabase，避免共享设备残留完整行程。
+}
+
+/* ===== Today Banner ===== */
+function parseDayParts(d) {
+  var m=String(d&&d.date_text||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if(!m)return null;
+  var y=+m[1],month=+m[2],day=+m[3];
+  return {year:y,month:month,day:day,key:y+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')};
+}
+function parseDayDate(d) {
+  var p=parseDayParts(d);return p?new Date(Date.UTC(p.year,p.month-1,p.day)):null;
+}
+function getTripTodayParts() {
+  var parts=new Intl.DateTimeFormat('en-CA',{timeZone:TRIP_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  var values={};parts.forEach(function(p){if(p.type!=='literal')values[p.type]=p.value;});
+  var weekday=new Intl.DateTimeFormat('zh-CN',{timeZone:TRIP_TIME_ZONE,weekday:'short'}).format(new Date());
+  return {year:+values.year,month:+values.month,day:+values.day,key:values.year+'-'+values.month+'-'+values.day,weekday:weekday};
+}
+function getTodayDay() {
+  var today=getTripTodayParts(),found=null;
+  tripDays.forEach(function(d){var p=parseDayParts(d);if(p&&p.key===today.key)found=d;});
+  return found;
+}
+function updateTodayBanner() {
+  var today=getTripTodayParts();
+  var dateStr=today.month+'月'+today.day+'日 '+today.weekday;
+  document.querySelector('.today-tag').textContent='Today · 欧洲当地 '+dateStr;
+  var todayDay = getTodayDay();
+  var info = $('todayInfo'), actions = $('todayActions');
+  if (todayDay) {
+    var lastCity=destCity(todayDay), firstSpot=todayDay.spots?todayDay.spots.split(',')[0].trim():'';
+    info.innerHTML = '旅行的第 <strong>'+todayDay.day_num+'</strong> 天 · 在 <strong>'+esc(lastCity)+'</strong>'+(firstSpot?' · 今日看点：'+esc(firstSpot):'');
+    actions.innerHTML = '<button class="btn btn-sm" data-goto-day="'+todayDay.day_num+'">查看详情</button>';
+  } else if (tripDays.length) {
+    var first=tripDays[0], last=tripDays[tripDays.length-1];
+    var firstParts=parseDayParts(first),lastParts=parseDayParts(last);
+    if(firstParts&&today.key<firstParts.key){
+      var days=Math.ceil((Date.UTC(firstParts.year,firstParts.month-1,firstParts.day)-Date.UTC(today.year,today.month-1,today.day))/864e5);
+      info.innerHTML='距出发还有 <strong>'+days+' 天</strong> · '+esc(first.date_text)+' 启程';
+    } else if(lastParts&&today.key>lastParts.key) info.innerHTML='行程已结束 · '+esc(first.date_text)+' → '+esc(last.date_text);
+    else info.innerHTML='旅行进行中 · 查看今天附近的行程安排';
+    actions.innerHTML = '<button class="btn btn-sm" data-goto-tab="itinerary">查看行程</button>';
+  }
+}
+
+/* ===== Hero ===== */
+function renderHeroStats() {
+  var cities=[], hotels={};
+  tripDays.forEach(function(d){ extractCities(d.city).forEach(function(c){ var co=cityCoords[c];if(co&&co[0]>35&&co[0]<58&&co[1]>2&&co[1]<18&&cities.indexOf(c)<0)cities.push(c); }); if(d.hotel) hotels[d.hotel]=1; });
+  $('heroStats').innerHTML =
+    '<div class="hstat"><div class="num">'+tripDays.length+'</div><div class="lbl">旅行天数</div></div>'+
+    '<div class="hstat"><div class="num">'+cities.length+'</div><div class="lbl">欧洲城市</div></div>'+
+    '<div class="hstat"><div class="num">'+Object.keys(hotels).length+'</div><div class="lbl">住宿</div></div>'+
+    '<div class="hstat"><div class="num">'+travelGuide.length+'</div><div class="lbl">攻略推荐</div></div>';
+}
+
+/* ===== 路线条（登录后按坐标筛选欧洲段） ===== */
+function renderRouteStrip() {
+  var cities=[], europe=[];
+  tripDays.forEach(function(d){ extractCities(d.city).forEach(function(c){ if(cities.indexOf(c)<0) cities.push(c); }); });
+  cities.forEach(function(c){
+    var co=cityCoords[c];
+    if(co&&co[0]>35&&co[0]<58&&co[1]>2&&co[1]<18)europe.push(c);
+  });
+  $('routeStrip').innerHTML = '欧洲路线：'+europe.map(function(c,i){ return (i?'<span class="route-arrow">→</span>':'')+'<span class="route-chip">'+esc(c)+'</span>'; }).join('');
+}
+
+/* ===== 行程渲染 ===== */
+function spotLine(spotEn, spotCn) {
+  var en = spotEn.trim(), cn = (spotCn||spotCN[en]||'').trim();
+  return esc(en)+(cn?' <span style="font-size:11px;color:var(--text3)">/ '+esc(cn)+'</span>':'');
+}
+var icTypeCN = {flight:'✈ 航班',train:'🚆 火车',bus:'🚌 大巴',ferry:'⛴ 轮渡'};
+function dayCardHtml(day, isToday) {
+  var isTravel = day.intercity && day.intercity.length>0;
+  var w = weatherInfo[destCity(day)]||'';
+  var spotsEn = day.spots?day.spots.split(',').map(function(s){ return s.trim(); }).filter(Boolean):[];
+  var spotsCn = (day.spots_cn||'').split(',').map(function(s){ return s.trim(); });
+  var spotsHtml = spotsEn.length ? spotsEn.map(function(s,i){ return spotLine(s, spotsCn[i]||''); }).join('<br>') : '<span class="dim">休整/移动日</span>';
+  var icHtml = '';
+  if (day.intercity && day.intercity.length) {
+    icHtml = day.intercity.map(function(ic){ return '<div class="ic-row"><span class="ic-type '+ic.type+'">'+(icTypeCN[ic.type]||ic.type)+'</span> '+esc(ic.line)+' · '+esc(ic.time)+' <span class="ic-badge '+(ic.booked?'booked':'pending')+'">'+(ic.booked?'已预订':'待预订')+'</span></div>'; }).join('');
+  }
+  var todayStyle = isToday ? ' style="border-color:var(--accent);border-width:2px;"' : '';
+  var todayBadge = isToday ? '<span style="font-size:11px;font-weight:600;color:var(--accent-text);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-left:6px">今天</span>' : '';
+  return '<div class="day-card'+(isTravel?' travel':'')+'" id="day-'+day.day_num+'" data-edit-day="'+day.day_num+'"'+todayStyle+'><div class="edit-hint" style="position:absolute;top:14px;right:16px;opacity:0;transition:opacity .2s;font-size:11px;color:var(--text3)">点击编辑</div><div class="day-head"><div class="day-meta"><span class="day-num">Day '+day.day_num+'</span><span class="day-date">'+esc(day.date_text)+'</span>'+todayBadge+(w?'<span class="day-weather">'+esc(w)+'</span>':'')+'</div><span class="day-city">'+esc(day.city.replace(/->/g,' → '))+'</span></div><div class="day-grid"><div><div class="sec-label">景点</div><div class="sec-body">'+spotsHtml+'</div>'+(day.intercity&&day.intercity.length?'<div class="sec-label" style="margin-top:10px">城际交通</div><div class="sec-body">'+icHtml+'</div>':'')+'</div><div><div class="sec-label">住宿</div><div class="sec-body'+(day.hotel?'':' dim')+'">'+(day.hotel?esc(day.hotel):'—')+'</div><div class="sec-label" style="margin-top:10px">当地交通</div><div class="sec-body'+(day.local_transport?'':' dim')+'">'+(day.local_transport?esc(day.local_transport):'步行')+'</div></div></div>'+(day.notes?'<div class="day-notes">'+esc(day.notes)+'</div>':'')+'</div>';
+}
+function renderItinerary() {
+  var todayDay = getTodayDay();
+  var html = '';
+  if (todayDay) {
+    // 当日卡片置顶（带「今天」徽章和高亮边框）
+    html += dayCardHtml(todayDay, true);
+    html += '<div style="font-size:12px;color:var(--text3);margin:4px 0 14px 2px">—— 完整行程 ——</div>';
+  }
+  html += tripDays.map(function(day){
+    if (todayDay && day.day_num === todayDay.day_num) return ''; // 已在顶部
+    return dayCardHtml(day, false);
+  }).join('');
+  $('daysContainer').innerHTML = html;
+}
+
+/* ===== 指南渲染 ===== */
+function renderGuide() {
+  var cities=[];
+  travelGuide.forEach(function(g){ if(cities.indexOf(g.city)<0) cities.push(g.city); });
+  var catMeta={food:{label:'美食',cls:'food'},shopping:{label:'购物',cls:'shopping'},fun_fact:{label:'Fun Fact',cls:'fun_fact'}};
+  $('guideFilter').innerHTML =
+    '<button class="gf-chip'+(guideCityFilter==='all'?' active':'')+'" data-gf="all">全部城市</button>'+
+    cities.map(function(c){ return '<button class="gf-chip'+(guideCityFilter===c?' active':'')+'" data-gf="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+
+    '<button class="btn btn-sm btn-accent" id="guideAddBtn" style="margin-left:8px">+ 添加</button>';
+  var filtered = guideCityFilter==='all'?travelGuide:travelGuide.filter(function(g){ return g.city===guideCityFilter; });
+  var grouped={}, order=[];
+  filtered.forEach(function(g){ if(!grouped[g.city]){grouped[g.city]=[];order.push(g.city);} grouped[g.city].push(g); });
+  // 旅行期间：当前城市的攻略自动排到最前
+  var todayDay = getTodayDay();
+  if (todayDay) {
+    var curCity = destCity(todayDay);
+    var ci = order.indexOf(curCity);
+    if (ci > 0) { order.splice(ci, 1); order.unshift(curCity); }
+  }
+  $('guideContainer').innerHTML = order.map(function(city){
+    return '<div class="guide-city"><div class="guide-city-name"><span>'+esc(city)+'</span></div><div class="guide-grid">'+
+      grouped[city].map(function(g,i){
+        var meta=catMeta[g.category]||{label:g.category,cls:'fun_fact'};
+        return '<div class="g-card" data-gedit="'+esc(g.id)+'"><button class="g-del" data-gdel="'+esc(g.id)+'">&times;</button><span class="g-cat '+meta.cls+'">'+esc(meta.label)+'</span><div class="g-body">'+esc(g.content)+'</div><span class="g-edit-hint">点击编辑</span></div>';
+      }).join('')+'</div></div>';
+  }).join('');
+}
+
+/* ===== 待办渲染 ===== */
+function renderTodo() {
+  var sections = ['大毛的背包','Kallen的背包','法签材料','门票预定','Adhoc'];
+  $('todoContainer').innerHTML = sections.map(function(sec){
+    var items = todoItems.filter(function(t){ return t.section===sec; });
+    var done = items.filter(function(t){ return t.done; }).length;
+    var pct = items.length ? Math.round(done/items.length*100) : 0;
+    var addBtn = '<button class="btn btn-xs" data-tadd="'+esc(sec)+'">+ 添加</button>';
+    return '<div class="todo-section"><h3>'+esc(sec)+' <span class="badge">'+done+'/'+items.length+'</span> '+addBtn+'</h3><div class="todo-progress"><div class="fill" style="width:'+pct+'%"></div></div>'+
+      items.map(function(t){
+        return '<div class="todo-item'+(t.done?' done':'')+'" data-tidx="'+esc(t.id)+'">'+
+          '<span class="cbx"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'+
+          '<span class="t-name" data-tedit="'+esc(t.id)+'">'+esc(t.item)+'</span>'+
+          (t.date?'<span class="t-extra" style="white-space:nowrap;margin-left:8px">'+esc(t.date)+'</span>':'')+
+          (t.note?'<span class="t-extra">'+esc(t.note)+'</span>':'')+
+          '<button class="t-del" data-tdel="'+esc(t.id)+'">&times;</button>'+
+        '</div>';
+      }).join('')+'</div>';
+  }).join('');
+}
+
+/* ===== 编辑行程 ===== */
+var icEditCount = 0;
+function openEdit(dayNum) {
+  var day=null; tripDays.forEach(function(d){ if(d.day_num===dayNum) day=d; });
+  if(!day) return;
+  $('editDayId').value=dayNum; $('editDate').value=day.date_text; $('editCity').value=day.city;
+  $('editSpots').value=day.spots||''; $('editSpotsCN').value=day.spots_cn||'';
+  $('editHotel').value=day.hotel||''; $('editLocalT').value=day.local_transport||'';
+  $('editNotes').value=day.notes||'';
+  renderICEdit(day.intercity||[]);
+  $('editOverlay').classList.add('show');
+}
+function renderICEdit(ics) {
+  var html = '';
+  ics.forEach(function(ic,i) {
+    html += '<div class="ic-edit-row" data-ic-idx="'+i+'"><select class="ic-type-sel"><option value="flight"'+(ic.type==='flight'?' selected':'')+'>航班</option><option value="train"'+(ic.type==='train'?' selected':'')+'>火车</option><option value="bus"'+(ic.type==='bus'?' selected':'')+'>大巴</option></select><input class="ic-line" placeholder="线路/班次" value="'+esc(ic.line||'')+'"><input class="ic-time" placeholder="时间" value="'+esc(ic.time||'')+'" style="flex:0 0 140px"><label><input type="checkbox" class="ic-booked"'+(ic.booked?' checked':'')+'>已预订</label><button class="btn btn-xs ic-del-btn" style="color:var(--red)">删除</button></div>';
+  });
+  icEditCount = ics.length;
+  $('icEditList').innerHTML = html||'<div style="font-size:12px;color:var(--text3)">本日无城际交通</div>';
+}
+function collectICEdit() {
+  var rows = document.querySelectorAll('#icEditList .ic-edit-row');
+  var ics = []; rows.forEach(function(row){
+    ics.push({ type: row.querySelector('.ic-type-sel').value, line: row.querySelector('.ic-line').value, time: row.querySelector('.ic-time').value, booked: row.querySelector('.ic-booked').checked });
+  });
+  return ics;
+}
+async function saveEdit() {
+  var dayNum=parseInt($('editDayId').value,10), existing=null;
+  tripDays.forEach(function(d){ if(d.day_num===dayNum) existing=d; });
+  if(!existing) return;
+  var day={id:existing.id,updated_at:existing.updated_at,day_num:dayNum,date_text:$('editDate').value,city:$('editCity').value,spots:$('editSpots').value,spots_cn:$('editSpotsCN').value,hotel:$('editHotel').value,local_transport:$('editLocalT').value,notes:$('editNotes').value,intercity:collectICEdit()};
+  setButtonBusy('editSave',true,'保存中…');
+  try {
+    var saved=await saveDayToSupabase(day);
+    tripDays=tripDays.map(function(d){return d.day_num===dayNum?saved:d;});
+    renderAll(); $('editOverlay').classList.remove('show'); setSBStatus(true,'已保存');
+  } catch(e) { showOperationError('行程保存失败',e); }
+  finally { setButtonBusy('editSave',false,'保存'); }
+}
+function closeEdit() { $('editOverlay').classList.remove('show'); }
+// IC 编辑事件
+document.addEventListener('click',function(e){
+  if(e.target.id==='icAddBtn') {
+    var list=$('icEditList'); if(!list.querySelector('.ic-edit-row')) list.innerHTML='';
+    var div=document.createElement('div'); div.className='ic-edit-row'; div.innerHTML='<select class="ic-type-sel"><option value="flight">航班</option><option value="train" selected>火车</option><option value="bus">大巴</option></select><input class="ic-line" placeholder="线路/班次"><input class="ic-time" placeholder="时间" style="flex:0 0 140px"><label><input type="checkbox" class="ic-booked">已预订</label><button class="btn btn-xs ic-del-btn" style="color:var(--red)">删除</button>';
+    list.appendChild(div);
+  }
+  if(e.target.classList.contains('ic-del-btn')||e.target.closest('.ic-del-btn')) {
+    var row=e.target.closest('.ic-edit-row'); if(row) row.remove();
+  }
+});
+
+/* ===== 指南编辑 ===== */
+function openGuideEdit(id) {
+  var g = findById(travelGuide,id);
+  $('guideEditTitle').textContent = g ? '编辑指南卡片' : '添加指南卡片';
+  $('guideEditIdx').value = g ? g.id : '';
+  $('guideEditCity').value = g ? g.city : (guideCityFilter!=='all'?guideCityFilter:'');
+  $('guideEditCat').value = g ? g.category : 'food';
+  $('guideEditContent').value = g ? g.content : '';
+  $('guideEditOverlay').classList.add('show');
+}
+async function saveGuideEdit() {
+  var id = parseInt($('guideEditIdx').value,10);
+  var existing=isNaN(id)?null:findById(travelGuide,id);
+  var obj = { city: $('guideEditCity').value, category: $('guideEditCat').value, content: $('guideEditContent').value };
+  if(!obj.city.trim()||!obj.content.trim()){alert('城市和内容不能为空');return;}
+  setButtonBusy('guideEditSave',true,'保存中…');
+  try {
+    var saved=await saveGuideToSupabase(obj,isNaN(id)?null:id,existing?existing.updated_at:null);
+    if(isNaN(id)) travelGuide.push(saved); else travelGuide=travelGuide.map(function(g){return g.id===id?saved:g;});
+    renderAll(); $('guideEditOverlay').classList.remove('show'); setSBStatus(true,'已保存');
+  } catch(e) { showOperationError('指南保存失败',e); }
+  finally { setButtonBusy('guideEditSave',false,'保存'); }
+}
+function closeGuideEdit() { $('guideEditOverlay').classList.remove('show'); }
+
+/* ===== 待办编辑 ===== */
+function openTodoEdit(key) {
+  // key: 分组名（新建）或数据库 id（编辑）
+  $('todoEditKey').value = key;
+  var t = typeof key === 'number' ? findById(todoItems,key) : null;
+  if (t) {
+    $('todoEditTitle').textContent='编辑待办';
+    $('todoEditSection').value=t.section; $('todoEditItem').value=t.item;
+    $('todoEditNote').value=t.note||''; $('todoEditDate').value=t.date||'';
+  } else {
+    $('todoEditTitle').textContent='添加待办';
+    $('todoEditSection').value=String(key);
+    $('todoEditItem').value=''; $('todoEditNote').value=''; $('todoEditDate').value='';
+  }
+  $('todoEditOverlay').classList.add('show');
+}
+async function saveTodoEdit() {
+  var key=$('todoEditKey').value;
+  var id=parseInt(key,10), existing=isNaN(id)?null:findById(todoItems,id);
+  var obj={ section:$('todoEditSection').value, item:$('todoEditItem').value, note:$('todoEditNote').value, date:$('todoEditDate').value, done:existing?existing.done:false };
+  if(!obj.item.trim()){alert('待办事项不能为空');return;}
+  setButtonBusy('todoEditSave',true,'保存中…');
+  try {
+    var saved=await saveTodoToSupabase(obj,existing?existing.id:null,existing?existing.updated_at:null);
+    if(existing) todoItems=todoItems.map(function(t){return t.id===existing.id?saved:t;}); else todoItems.push(saved);
+    renderAll(); $('todoEditOverlay').classList.remove('show'); setSBStatus(true,'已保存');
+  } catch(e) { showOperationError('待办保存失败',e); }
+  finally { setButtonBusy('todoEditSave',false,'保存'); }
+}
+function closeTodoEdit() { $('todoEditOverlay').classList.remove('show'); }
+
+/* ===== Supabase + 身份验证 ===== */
+var currentSession = null;
+var refreshInFlight = null;
+var magicLinkCooldownTimer = null;
+var MAGIC_LINK_COOLDOWN_KEY = 'wb_eutrip_magic_link_cooldown';
+
+function loadSupabaseSDK() {
+  return new Promise(function(resolve,reject){
+    if(window.supabase&&typeof window.supabase.createClient==='function'){resolve();return;}
+    var sources=[
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.2/dist/umd/supabase.js',
+      'https://unpkg.com/@supabase/supabase-js@2.112.2/dist/umd/supabase.js'
+    ];
+    var idx=0;
+    function tryLoad(){
+      if(idx>=sources.length){reject(new Error('无法加载 Supabase 客户端'));return;}
+      var s=document.createElement('script');s.src=sources[idx++];s.async=true;
+      s.onload=function(){resolve();};s.onerror=tryLoad;document.body.appendChild(s);
+    }
+    tryLoad();
+  });
+}
+function setSBStatus(on,text) {
+  var p=$('sbPill');p.className='status-pill'+(on?' on':'');
+  $('sbText').textContent=text||(on?'已同步':'未同步');
+}
+function setAuthMessage(message,isError) {
+  var el=$('authMessage');el.textContent=message||'';el.className='auth-message'+(isError?' error':'');
+}
+function consumeAuthError() {
+  var params=new URLSearchParams(location.hash.replace(/^#/,''));
+  var description=params.get('error_description'),code=params.get('error_code');
+  if(description){
+    var message=code==='otp_expired'?'登录链接已失效或已使用，请重新申请一封邮件。':description.replace(/\+/g,' ');
+    setAuthMessage(message,true);history.replaceState(null,'',location.pathname+location.search);
+  }
+}
+function setButtonBusy(id,busy,label) {
+  var btn=$(id);if(!btn)return;btn.disabled=!!busy;btn.textContent=label;
+}
+function magicLinkCooldownRemaining() {
+  var until=Number(localStorage.getItem(MAGIC_LINK_COOLDOWN_KEY)||0);
+  return Math.max(0,Math.ceil((until-Date.now())/1000));
+}
+function updateMagicLinkCooldownButton() {
+  var btn=$('authSubmit'),remaining=magicLinkCooldownRemaining();if(!btn)return;
+  if(remaining<=0){
+    localStorage.removeItem(MAGIC_LINK_COOLDOWN_KEY);btn.disabled=false;btn.textContent='发送登录链接';
+    if(magicLinkCooldownTimer){clearInterval(magicLinkCooldownTimer);magicLinkCooldownTimer=null;}
+    return;
+  }
+  var minutes=Math.floor(remaining/60),seconds=String(remaining%60).padStart(2,'0');
+  btn.disabled=true;btn.textContent='请 '+minutes+':'+seconds+' 后重试';
+}
+function setMagicLinkCooldown(seconds) {
+  localStorage.setItem(MAGIC_LINK_COOLDOWN_KEY,String(Date.now()+seconds*1000));
+  if(magicLinkCooldownTimer)clearInterval(magicLinkCooldownTimer);
+  updateMagicLinkCooldownButton();magicLinkCooldownTimer=setInterval(updateMagicLinkCooldownButton,1000);
+}
+function restoreMagicLinkCooldown() {
+  if(magicLinkCooldownRemaining()>0){updateMagicLinkCooldownButton();magicLinkCooldownTimer=setInterval(updateMagicLinkCooldownButton,1000);}
+}
+function retryTimeAfter(seconds) {
+  return new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(Date.now()+seconds*1000));
+}
+function showOperationError(prefix,error) {
+  console.error(prefix,error);setSBStatus(false,'保存失败');
+  alert(prefix+'：'+(error&&error.message?error.message:'请检查网络后重试'));
+}
+function findById(items,id) {
+  id=parseInt(id,10);for(var i=0;i<items.length;i++){if(items[i].id===id)return items[i];}return null;
+}
+function textValue(value) { return value==null?'':String(value); }
+function normalizeDay(d) {
+  return {id:d.id,updated_at:d.updated_at,day_num:d.day_num,date_text:textValue(d.date_text),city:textValue(d.city),spots:textValue(d.spots),spots_cn:textValue(d.spots_cn),hotel:textValue(d.hotel),intercity:Array.isArray(d.intercity)?d.intercity:[],local_transport:textValue(d.local_transport),notes:textValue(d.notes)};
+}
+function normalizeGuide(g) { return {id:g.id,updated_at:g.updated_at,city:textValue(g.city),category:textValue(g.category),content:textValue(g.content)}; }
+function normalizeTodo(t) {
+  var section=t.section;
+  if(section==='大毛行李')section='大毛的背包';if(section==='Kallen行李')section='Kallen的背包';
+  return {id:t.id,updated_at:t.updated_at,section:textValue(section),item:textValue(t.item),note:textValue(t.note),date:textValue(t.date),done:!!t.done};
+}
+function requireSession() {
+  if(!supabase||!currentSession)throw new Error('登录已过期，请重新登录');
+}
+async function pullFromSupabase() {
+  requireSession();
+  if(refreshInFlight)return refreshInFlight;
+  setSBStatus(false,'同步中…');
+  refreshInFlight=(async function(){
+    var results=await Promise.all([
+      supabase.from('trip_days').select('*').order('day_num'),
+      supabase.from('travel_guide').select('*').order('id'),
+      supabase.from('todo_items').select('*').order('id'),
+      supabase.from('city_locations').select('*').order('city')
+    ]);
+    results.forEach(function(r){if(r.error)throw r.error;});
+    tripDays=(results[0].data||[]).map(normalizeDay);
+    travelGuide=(results[1].data||[]).map(normalizeGuide);
+    todoItems=(results[2].data||[]).map(normalizeTodo);
+    cityCoords={};
+    (results[3].data||[]).forEach(function(location){cityCoords[location.city]=[location.latitude,location.longitude];});
+    setSBStatus(true,'已同步');
+  })();
+  try { await refreshInFlight; } finally { refreshInFlight=null; }
+}
+async function saveDayToSupabase(day) {
+  requireSession();
+  var payload={day_num:day.day_num,date_text:day.date_text,city:day.city,spots:day.spots,spots_cn:day.spots_cn,hotel:day.hotel,intercity:day.intercity,local_transport:day.local_transport,notes:day.notes,updated_at:new Date().toISOString()};
+  var query=day.id?supabase.from('trip_days').update(payload).eq('id',day.id):supabase.from('trip_days').insert(payload);
+  if(day.id&&day.updated_at)query=query.eq('updated_at',day.updated_at);
+  var r=await query.select().maybeSingle();
+  if(r.error)throw r.error;if(!r.data)throw new Error('这条行程已被另一位成员修改，请刷新后重试');return normalizeDay(r.data);
+}
+async function saveGuideToSupabase(guide,id,expectedUpdatedAt) {
+  requireSession();var payload={city:guide.city,category:guide.category,content:guide.content,updated_at:new Date().toISOString()};
+  var query=id?supabase.from('travel_guide').update(payload).eq('id',id):supabase.from('travel_guide').insert(payload);
+  if(id&&expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
+  var r=await query.select().maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('这条指南已被另一位成员修改，请刷新后重试');return normalizeGuide(r.data);
+}
+async function saveTodoToSupabase(todo,id,expectedUpdatedAt) {
+  requireSession();var payload={section:todo.section,item:todo.item,note:todo.note,date:todo.date,done:todo.done,updated_at:new Date().toISOString()};
+  var query=id?supabase.from('todo_items').update(payload).eq('id',id):supabase.from('todo_items').insert(payload);
+  if(id&&expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
+  var r=await query.select().maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('这条待办已被另一位成员修改，请刷新后重试');return normalizeTodo(r.data);
 }
 async function deleteGuideFromSupabase(id,expectedUpdatedAt) {
   requireSession();var query=supabase.from('travel_guide').delete().eq('id',id);if(expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
