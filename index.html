@@ -592,6 +592,11 @@ function setSBStatus(on,text) {
 function setAuthMessage(message,isError) {
   var el=$('authMessage');el.textContent=message||'';el.className='auth-message'+(isError?' error':'');
 }
+function consumeAuthError() {
+  var params=new URLSearchParams(location.hash.replace(/^#/,''));
+  var description=params.get('error_description');
+  if(description){setAuthMessage(description.replace(/\+/g,' '),true);history.replaceState(null,'',location.pathname+location.search);}
+}
 function setButtonBusy(id,busy,label) {
   var btn=$(id);if(!btn)return;btn.disabled=!!busy;btn.textContent=label;
 }
@@ -731,7 +736,7 @@ async function sendMagicLink(event) {
   setButtonBusy('authSubmit',true,'发送中…');setAuthMessage('');
   try {
     var redirectTo=location.origin+location.pathname;
-    var r=await supabase.auth.signInWithOtp({email:email,options:{emailRedirectTo:redirectTo}});
+    var r=await supabase.auth.signInWithOtp({email:email,options:{emailRedirectTo:redirectTo,shouldCreateUser:false}});
     if(r.error)throw r.error;
     setAuthMessage('登录链接已发送，请打开邮件中的链接。');
   } catch(e) { setAuthMessage('发送失败：'+(e.message||'请稍后重试'),true); }
@@ -834,7 +839,7 @@ function renderAll() { updateTodayBanner(); renderHeroStats(); renderRouteStrip(
 function boot() {
   try{
     ['wb_eutrip2_days','wb_eutrip2_guide','wb_eutrip2_todo','wb_eutrip2_pin'].forEach(function(key){localStorage.removeItem(key);});
-    loadData();bindEvents();renderAll();initSupabase();
+    loadData();bindEvents();renderAll();consumeAuthError();initSupabase();
   }catch(e){setAuthMessage('初始化异常，请刷新。',true);console.error(e);}
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
