@@ -159,6 +159,7 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
 .g-cat.food { background:var(--accent-soft);color:var(--accent-text); }
 .g-cat.shopping { background:var(--blue-soft);color:var(--blue); }
 .g-cat.fun_fact { background:var(--purple-soft);color:var(--purple); }
+.g-cat.practical { background:var(--green-soft);color:var(--green); }
 .g-body { font-size:13.5px;line-height:1.65;color:var(--text); }
 .todo-section { margin-bottom:22px; }
 .todo-section h3 { font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px; }
@@ -364,7 +365,7 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
   <h2 id="guideEditTitle">编辑指南卡片</h2>
   <input type="hidden" id="guideEditIdx">
   <label>城市</label><input type="text" id="guideEditCity" placeholder="如：目的地城市">
-  <label>类别</label><select id="guideEditCat"><option value="food">美食</option><option value="shopping">购物</option><option value="fun_fact">Fun Fact</option></select>
+  <label>类别</label><select id="guideEditCat"><option value="practical">实用 / 预约</option><option value="food">美食</option><option value="shopping">购物</option><option value="fun_fact">Fun Fact</option></select>
   <label>内容</label><textarea id="guideEditContent"></textarea>
   <div class="modal-actions">
     <button class="btn" id="guideEditCancel">取消</button>
@@ -576,7 +577,7 @@ function renderItinerary() {
 function renderGuide() {
   var cities=[];
   travelGuide.forEach(function(g){ if(cities.indexOf(g.city)<0) cities.push(g.city); });
-  var catMeta={food:{label:'美食',cls:'food'},shopping:{label:'购物',cls:'shopping'},fun_fact:{label:'Fun Fact',cls:'fun_fact'}};
+  var catMeta={practical:{label:'实用 / 预约',cls:'practical'},food:{label:'美食',cls:'food'},shopping:{label:'购物',cls:'shopping'},fun_fact:{label:'Fun Fact',cls:'fun_fact'}};
   $('guideFilter').innerHTML =
     '<button class="gf-chip'+(guideCityFilter==='all'?' active':'')+'" data-gf="all">全部城市</button>'+
     cities.map(function(c){ return '<button class="gf-chip'+(guideCityFilter===c?' active':'')+'" data-gf="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+
@@ -584,6 +585,11 @@ function renderGuide() {
   var filtered = guideCityFilter==='all'?travelGuide:travelGuide.filter(function(g){ return g.city===guideCityFilter; });
   var grouped={}, order=[];
   filtered.forEach(function(g){ if(!grouped[g.city]){grouped[g.city]=[];order.push(g.city);} grouped[g.city].push(g); });
+  var catOrder={practical:0,food:1,shopping:2,fun_fact:3};
+  order.forEach(function(city){grouped[city].sort(function(a,b){var ca=catOrder[a.category]==null?9:catOrder[a.category],cb=catOrder[b.category]==null?9:catOrder[b.category];return ca-cb||(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||(Number(a.id)||0)-(Number(b.id)||0);});});
+  var itineraryCities=[];
+  tripDays.forEach(function(day){extractCities(day.city).forEach(function(city){if(itineraryCities.indexOf(city)<0)itineraryCities.push(city);});});
+  order.sort(function(a,b){var ai=itineraryCities.indexOf(a),bi=itineraryCities.indexOf(b);if(ai<0)ai=999;if(bi<0)bi=999;return ai-bi;});
   // 旅行期间：当前城市的攻略自动排到最前
   var todayDay = getTodayDay();
   if (todayDay) {
@@ -680,14 +686,14 @@ function openGuideEdit(id) {
   $('guideEditTitle').textContent = g ? '编辑指南卡片' : '添加指南卡片';
   $('guideEditIdx').value = g ? g.id : '';
   $('guideEditCity').value = g ? g.city : (guideCityFilter!=='all'?guideCityFilter:'');
-  $('guideEditCat').value = g ? g.category : 'food';
+  $('guideEditCat').value = g ? g.category : 'practical';
   $('guideEditContent').value = g ? g.content : '';
   $('guideEditOverlay').classList.add('show');
 }
 async function saveGuideEdit() {
   var id = parseInt($('guideEditIdx').value,10);
   var existing=isNaN(id)?null:findById(travelGuide,id);
-  var obj = { city: $('guideEditCity').value, category: $('guideEditCat').value, content: $('guideEditContent').value };
+  var obj = { city: $('guideEditCity').value, category: $('guideEditCat').value, content: $('guideEditContent').value, sort_order: existing?existing.sort_order:0 };
   if(!obj.city.trim()||!obj.content.trim()){alert('城市和内容不能为空');return;}
   setButtonBusy('guideEditSave',true,'保存中…');
   try {
@@ -806,7 +812,7 @@ function textValue(value) { return value==null?'':String(value); }
 function normalizeDay(d) {
   return {id:d.id,updated_at:d.updated_at,day_num:d.day_num,date_text:textValue(d.date_text),city:textValue(d.city),spots:textValue(d.spots),spots_cn:textValue(d.spots_cn),hotel:textValue(d.hotel),intercity:Array.isArray(d.intercity)?d.intercity:[],local_transport:textValue(d.local_transport),notes:textValue(d.notes)};
 }
-function normalizeGuide(g) { return {id:g.id,updated_at:g.updated_at,city:textValue(g.city),category:textValue(g.category),content:textValue(g.content)}; }
+function normalizeGuide(g) { return {id:g.id,updated_at:g.updated_at,city:textValue(g.city),category:textValue(g.category),content:textValue(g.content),sort_order:Number(g.sort_order)||0}; }
 function normalizeTodo(t) {
   var section=t.section;
   if(section==='大毛行李')section='大毛的背包';if(section==='Kallen行李')section='Kallen的背包';
@@ -845,7 +851,7 @@ async function saveDayToSupabase(day) {
   if(r.error)throw r.error;if(!r.data)throw new Error('这条行程已被另一位成员修改，请刷新后重试');return normalizeDay(r.data);
 }
 async function saveGuideToSupabase(guide,id,expectedUpdatedAt) {
-  requireSession();var payload={city:guide.city,category:guide.category,content:guide.content,updated_at:new Date().toISOString()};
+  requireSession();var payload={city:guide.city,category:guide.category,content:guide.content,sort_order:Number(guide.sort_order)||0,updated_at:new Date().toISOString()};
   var query=id?supabase.from('travel_guide').update(payload).eq('id',id):supabase.from('travel_guide').insert(payload);
   if(id&&expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
   var r=await query.select().maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('这条指南已被另一位成员修改，请刷新后重试');return normalizeGuide(r.data);
@@ -1034,7 +1040,7 @@ function exportJSON() {
   var data={
     version:2,
     tripDays:tripDays.map(function(d){return {day_num:d.day_num,date_text:d.date_text,city:d.city,spots:d.spots,spots_cn:d.spots_cn,hotel:d.hotel,intercity:d.intercity,local_transport:d.local_transport,notes:d.notes};}),
-    travelGuide:travelGuide.map(function(g){return {city:g.city,category:g.category,content:g.content};}),
+    travelGuide:travelGuide.map(function(g){return {city:g.city,category:g.category,content:g.content,sort_order:Number(g.sort_order)||0};}),
     todoItems:todoItems.map(function(t){return {section:t.section,item:t.item,note:t.note,date:t.date,done:t.done};}),
     exportedAt:new Date().toISOString()
   };
@@ -1048,7 +1054,7 @@ function importJSON(file){
     try{
       var data=JSON.parse(e.target.result);
       if(!data||!Array.isArray(data.tripDays)||!Array.isArray(data.travelGuide)||!Array.isArray(data.todoItems))throw Error('备份必须包含 tripDays、travelGuide 和 todoItems 三个数组');
-      var allowed={food:true,shopping:true,fun_fact:true};
+      var allowed={practical:true,food:true,shopping:true,fun_fact:true};
       if(data.travelGuide.some(function(g){return !allowed[g.category];}))throw Error('指南类别不合法');
       if(!confirm('将用备份覆盖数据库中的 '+data.tripDays.length+' 天行程 / '+data.todoItems.length+' 条待办。系统会保留一条可撤销历史，继续吗？'))return;
       setSBStatus(false,'事务恢复中…');await replaceAllData(data);alert('备份已完整恢复并同步');
