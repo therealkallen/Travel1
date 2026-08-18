@@ -150,6 +150,59 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
 .day-notes { margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--bg);font-size:12.5px;color:var(--text2); }
 .day-edit { min-height:32px;padding:4px 9px;font-size:11px;opacity:0;transition:opacity .15s; }
 .day-card:hover .day-edit,.day-edit:focus-visible { opacity:1; }
+.itinerary-topbar { display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px; }
+.itinerary-title h2 { font-family:var(--serif);font-size:26px;font-weight:500;line-height:1.2; }
+.itinerary-title p { color:var(--text2);font-size:12.5px;margin-top:4px; }
+.view-switch { display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--card);box-shadow:var(--shadow); }
+.view-switch button { border:0;background:transparent;color:var(--text2);padding:6px 12px;border-radius:7px;font:600 12px var(--sans);cursor:pointer;min-height:32px; }
+.view-switch button.active { background:var(--text);color:#fff; }
+.calendar-view { min-width:0; }
+.calendar-toolbar { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap; }
+.calendar-nav { display:flex;align-items:center;gap:6px; }
+.calendar-range { min-width:184px;text-align:center;font:500 17px var(--serif); }
+.calendar-help { font-size:11px;color:var(--text3); }
+.calendar-backlog { margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden; }
+.calendar-backlog summary { display:flex;align-items:center;gap:8px;list-style:none;padding:10px 13px;cursor:pointer;font-size:12.5px;font-weight:650; }
+.calendar-backlog summary::-webkit-details-marker { display:none; }
+.calendar-backlog summary::before { content:'›';font-size:17px;color:var(--accent-text);transition:transform .15s; }
+.calendar-backlog[open] summary::before { transform:rotate(90deg); }
+.backlog-count { padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-size:10px; }
+.backlog-list { display:flex;gap:7px;overflow-x:auto;padding:0 12px 12px;scrollbar-width:thin; }
+.backlog-card { flex:0 0 auto;max-width:260px;display:flex;align-items:center;gap:8px;padding:8px 9px 8px 11px;border:1px solid var(--border-light);border-left:3px solid var(--purple);border-radius:9px;background:var(--bg); }
+.backlog-copy { min-width:0; }
+.backlog-day { font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--text3); }
+.backlog-title { max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600; }
+.backlog-empty { padding:0 13px 12px;color:var(--text3);font-size:12px; }
+.calendar-scroll { position:relative;overflow:auto;max-height:72vh;border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:var(--shadow);scrollbar-width:thin; }
+.calendar-grid { --day-count:7;display:grid;grid-template-columns:58px repeat(var(--day-count),minmax(126px,1fr));min-width:940px; }
+.cal-head-spacer,.cal-day-head { position:sticky;top:0;z-index:20;height:62px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(10px); }
+.cal-head-spacer { left:0;z-index:25;border-right:1px solid var(--border); }
+.cal-day-head { padding:9px 8px;text-align:center;border-left:1px solid var(--border-light); }
+.cal-day-head.today { background:var(--accent-soft); }
+.cal-head-date { font:600 14px var(--serif); }
+.cal-head-city { font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px; }
+.cal-time-axis { position:sticky;left:0;z-index:8;height:1152px;background:var(--card);border-right:1px solid var(--border); }
+.cal-time-label { position:absolute;right:8px;transform:translateY(-50%);font:500 9px var(--sans);color:var(--text3); }
+.cal-day-col { position:relative;height:1152px;border-left:1px solid var(--border-light);background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,var(--border-light) 23px,var(--border-light) 24px);cursor:crosshair; }
+.cal-day-col::after { content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--border) 47px,var(--border) 48px);pointer-events:none;opacity:.65; }
+.cal-event { position:absolute;z-index:3;left:4px;right:4px;min-height:24px;padding:5px 7px;border:1px solid transparent;border-left-width:3px;border-radius:7px;overflow:hidden;cursor:pointer;box-shadow:0 1px 3px rgba(31,30,29,.08);touch-action:manipulation; }
+.cal-event:hover { z-index:6;box-shadow:0 4px 12px rgba(31,30,29,.14); }
+.cal-event.transport { background:#E8F1F8;border-color:#9CB9D0;color:#315F85; }
+.cal-event.sightseeing { background:var(--purple-soft);border-color:#B8A4C2;color:#634B70; }
+.cal-event.meal { background:var(--accent-soft);border-color:#E2AA94;color:#9B4D35; }
+.cal-event.hotel { background:var(--green-soft);border-color:#AFC9AF;color:#477447; }
+.cal-event.free { background:#F3F1EA;border-color:#CFC9B9;color:#6E6757; }
+.cal-event-time { font-size:9px;font-weight:750;line-height:1.2;white-space:nowrap; }
+.cal-event-title { font-size:10.5px;font-weight:650;line-height:1.25;margin-top:2px;overflow:hidden; }
+.cal-event-badge { display:inline-block;margin-top:3px;font-size:8px;padding:1px 4px;border-radius:3px;background:rgba(255,255,255,.65); }
+.cal-resize-handle { position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize; }
+.calendar-now { position:absolute;z-index:7;left:0;right:0;height:2px;background:var(--red);pointer-events:none; }
+.calendar-now::before { content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red); }
+.calendar-empty { grid-column:1/-1;padding:42px 18px;text-align:center;color:var(--text3); }
+.drag-ghost { position:fixed;z-index:999;width:160px;padding:8px 10px;border-radius:8px;background:var(--text);color:#fff;font-size:12px;font-weight:650;pointer-events:none;box-shadow:0 10px 30px rgba(31,30,29,.25);opacity:.9; }
+.form-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.schedule-delete { margin-right:auto;color:var(--red); }
+.schedule-source-note { margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--blue-soft);color:var(--blue);font-size:11px; }
 .guide-filter { margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
 .gf-chip { padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13px;color:var(--text2);cursor:pointer;font-family:var(--sans);min-height:36px; }
 .gf-chip.active { background:var(--text);color:#fff;border-color:var(--text); }
@@ -241,6 +294,20 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
   .day-card::before { left:-20px; }
   .day-card { padding:15px 14px;scroll-margin-top:76px; }
   .day-edit { opacity:1; }
+  .itinerary-topbar { align-items:flex-start;margin-bottom:12px; }
+  .itinerary-title h2 { font-size:22px; }
+  .itinerary-title p { display:none; }
+  .view-switch button { padding:6px 10px; }
+  .calendar-toolbar { align-items:flex-start; }
+  .calendar-range { min-width:130px;font-size:15px; }
+  .calendar-help { width:100%; }
+  .calendar-scroll { max-height:68dvh;border-radius:12px; }
+  .calendar-grid { --day-count:1;grid-template-columns:52px minmax(260px,1fr);min-width:0; }
+  .cal-head-spacer { height:58px; }
+  .cal-day-head { height:58px; }
+  .cal-time-label { right:6px; }
+  .backlog-card { max-width:230px; }
+  .form-row { grid-template-columns:1fr;gap:0; }
   .guide-grid { grid-template-columns:1fr; }
   .g-card .g-edit-hint { display:none; }
   .todo-item { padding:11px 10px; }
@@ -354,7 +421,31 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
       </div>
     </div>
     <div class="tab-panel" id="tab-itinerary">
-      <div class="timeline" id="daysContainer"></div>
+      <div class="itinerary-topbar">
+        <div class="itinerary-title"><h2>每日安排</h2><p>卡片看全貌，时间轴安排每一个具体时段。</p></div>
+        <div class="view-switch" role="tablist" aria-label="行程视图">
+          <button class="active" data-itinerary-view="cards" role="tab" aria-selected="true">卡片</button>
+          <button data-itinerary-view="calendar" role="tab" aria-selected="false">日历</button>
+        </div>
+      </div>
+      <div id="itineraryCards"><div class="timeline" id="daysContainer"></div></div>
+      <div class="calendar-view is-hidden" id="calendarView">
+        <div class="calendar-toolbar">
+          <div class="calendar-nav">
+            <button class="btn btn-sm" data-calendar-nav="prev" aria-label="上一段日期">←</button>
+            <div class="calendar-range" id="calendarRange"></div>
+            <button class="btn btn-sm" data-calendar-nav="next" aria-label="下一段日期">→</button>
+            <button class="btn btn-sm" data-calendar-nav="focus">行程开始</button>
+          </div>
+          <button class="btn btn-sm btn-accent" id="scheduleAddBtn">+ 添加安排</button>
+          <div class="calendar-help">拖动可改日期和时间；底部拖柄可调整时长。也可点击精确输入分钟。</div>
+        </div>
+        <details class="calendar-backlog" id="calendarBacklog" open>
+          <summary>待安排景点 <span class="backlog-count" id="backlogCount">0</span></summary>
+          <div class="backlog-list" id="backlogList"></div>
+        </details>
+        <div class="calendar-scroll" id="calendarScroll"><div class="calendar-grid" id="calendarGrid"></div></div>
+      </div>
     </div>
     <div class="tab-panel" id="tab-guide">
       <div class="guide-filter" id="guideFilter"></div>
@@ -383,6 +474,34 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
   <div class="modal-actions">
     <button class="btn" id="editCancel">取消</button>
     <button class="btn btn-accent" id="editSave">保存</button>
+  </div>
+</div></div>
+
+<!-- 编辑时间安排弹窗 -->
+<div class="overlay" id="scheduleEditOverlay"><div class="modal">
+  <h2 id="scheduleEditTitle">添加时间安排</h2>
+  <div class="m-sub">网格按 30 分钟显示，具体时间可精确到 1 分钟。</div>
+  <input type="hidden" id="scheduleEditId">
+  <input type="hidden" id="scheduleSourceKey">
+  <input type="hidden" id="scheduleSourceType">
+  <label>事项</label><input type="text" id="scheduleTitle" placeholder="如：卢浮宫">
+  <div class="form-row">
+    <div><label>日期</label><select id="scheduleDay"></select></div>
+    <div><label>类别</label><select id="scheduleCategory"><option value="sightseeing">景点</option><option value="transport">交通</option><option value="meal">用餐</option><option value="hotel">住宿</option><option value="free">自由时间</option></select></div>
+  </div>
+  <div class="form-row">
+    <div><label>开始时间</label><input type="time" id="scheduleStart" step="60"></div>
+    <div><label>结束时间</label><input type="time" id="scheduleEnd" step="60"></div>
+  </div>
+  <label><input type="checkbox" id="scheduleEndsNextDay" style="width:auto;margin-right:6px">结束时间在次日</label>
+  <label>地点</label><input type="text" id="scheduleLocation" placeholder="车站、餐厅或集合地点">
+  <label>预订状态</label><select id="scheduleBooking"><option value="not_needed">无需预订</option><option value="pending">待预订</option><option value="booked">已预订</option></select>
+  <label>备注</label><textarea id="scheduleNotes" placeholder="票号、入口、缓冲时间等"></textarea>
+  <div class="schedule-source-note is-hidden" id="scheduleSourceNote"></div>
+  <div class="modal-actions">
+    <button class="btn schedule-delete is-hidden" id="scheduleDelete">删除</button>
+    <button class="btn" id="scheduleEditCancel">取消</button>
+    <button class="btn btn-accent" id="scheduleEditSave">保存</button>
   </div>
 </div></div>
 
@@ -434,10 +553,15 @@ var TRIP_TIME_ZONE = 'Europe/Paris';
 
 /* ===== 全局状态 ===== */
 var supabase = null, map = null, mapLayers = [], mapFailed = false, mapMarkerByCity = {};
-var tripDays = [], travelGuide = [], todoItems = [];
+var tripDays = [], travelGuide = [], todoItems = [], scheduleEvents = [];
 var guideCityFilter = 'all';
 var historyRows = [];
 var selectedMapCity = '';
+var itineraryView = 'cards';
+var calendarStartDayNum = 1;
+var calendarNeedsFocus = true;
+var calendarPointerState = null;
+var suppressCalendarClickUntil = 0;
 
 /* ===== 登录后加载的辅助数据 ===== */
 var spotCN = {};
@@ -469,6 +593,7 @@ function loadData() {
   tripDays = makeDefaultTrips();
   travelGuide = makeDefaultGuide();
   todoItems = makeDefaultTodo();
+  scheduleEvents = [];
 }
 function persist() {
   // 数据仅保存在当前内存和 Supabase，避免共享设备残留完整行程。
@@ -597,6 +722,136 @@ function renderItinerary() {
     return dayCardHtml(day, false);
   }).join('');
   $('daysContainer').innerHTML = html;
+  if(itineraryView==='calendar')renderCalendar();
+}
+
+/* ===== 时间轴日历 ===== */
+var scheduleCategoryLabel={transport:'交通',sightseeing:'景点',meal:'用餐',hotel:'住宿',free:'自由时间'};
+function timeShort(value){var m=String(value||'').match(/^(\d{2}):(\d{2})/);return m?m[1]+':'+m[2]:'';}
+function timeMinutes(value){var t=timeShort(value).split(':');return t.length===2?(Number(t[0])*60+Number(t[1])):0;}
+function minutesTime(value){value=((Math.round(value)%1440)+1440)%1440;return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');}
+function scheduleDuration(event){var start=timeMinutes(event.start_time),end=timeMinutes(event.end_time)+1440*(Number(event.end_day_offset)||0);return Math.max(1,end-start);}
+function isCalendarMobile(){return window.matchMedia('(max-width:768px)').matches;}
+function tripDayIndex(dayNum){for(var i=0;i<tripDays.length;i++)if(tripDays[i].day_num===dayNum)return i;return -1;}
+function calendarVisibleDays(){
+  if(!tripDays.length)return [];
+  var count=isCalendarMobile()?1:7,index=tripDayIndex(calendarStartDayNum);
+  if(index<0)index=0;
+  index=Math.min(index,Math.max(0,tripDays.length-count));
+  calendarStartDayNum=tripDays[index].day_num;
+  return tripDays.slice(index,index+count);
+}
+function scheduleSpotItems(){
+  var scheduled={};scheduleEvents.forEach(function(event){if(event.source_type==='spot'&&event.source_key)scheduled[event.source_key]=true;});
+  var items=[];
+  tripDays.forEach(function(day){
+    var en=String(day.spots||'').split(/,|\n/).map(function(s){return s.trim();}).filter(Boolean);
+    var cn=String(day.spots_cn||'').split(/,|\n/).map(function(s){return s.trim();}).filter(Boolean);
+    var length=Math.max(en.length,cn.length);
+    for(var i=0;i<length;i++){
+      var key='spot:'+day.day_num+':'+i;
+      if(scheduled[key])continue;
+      var title=cn[i]||en[i];if(!title)continue;
+      items.push({day_num:day.day_num,title:title,subtitle:en[i]&&cn[i]?en[i]:'',source_key:key});
+    }
+  });
+  return items;
+}
+function calendarRangeLabel(days){
+  if(!days.length)return '';
+  var first=parseDayParts(days[0]),last=parseDayParts(days[days.length-1]);
+  if(!first||!last)return 'Day '+days[0].day_num+'–'+days[days.length-1].day_num;
+  if(days.length===1)return first.month+'月'+first.day+'日 · Day '+days[0].day_num;
+  return first.month+'月'+first.day+'日 — '+last.month+'月'+last.day+'日';
+}
+function layoutCalendarEvents(events){
+  var sorted=events.slice().sort(function(a,b){return timeMinutes(a.start_time)-timeMinutes(b.start_time)||a.id-b.id;});
+  var active=[],maxLane=1;
+  sorted.forEach(function(event){
+    var start=timeMinutes(event.start_time);active=active.filter(function(a){return a.end>start;});
+    var used={};active.forEach(function(a){used[a.lane]=true;});var lane=0;while(used[lane])lane++;
+    event._calendarLane=lane;active.push({lane:lane,end:start+scheduleDuration(event)});maxLane=Math.max(maxLane,lane+1);
+  });
+  sorted.forEach(function(event){event._calendarLaneCount=maxLane;});return sorted;
+}
+function calendarEventHtml(event){
+  var start=timeMinutes(event.start_time),visibleDuration=Math.min(scheduleDuration(event),1440-start);
+  var top=Math.round(start*.8),height=Math.max(24,Math.round(visibleDuration*.8));
+  var lanes=event._calendarLaneCount||1,lane=event._calendarLane||0;
+  var left='calc('+(lane*100/lanes)+'% + 4px)',width='calc('+(100/lanes)+'% - 8px)';
+  var endLabel=(event.end_day_offset?'次日 ':'')+timeShort(event.end_time);
+  var badge=event.booking_status==='booked'?'已预订':(event.booking_status==='pending'?'待预订':'');
+  return '<button type="button" class="cal-event '+esc(event.category)+'" data-schedule-id="'+event.id+'" style="top:'+top+'px;height:'+height+'px;left:'+left+';width:'+width+'" aria-label="'+esc(timeShort(event.start_time)+'到'+endLabel+' '+event.title)+'">'+
+    '<div class="cal-event-time">'+esc(timeShort(event.start_time))+'–'+esc(endLabel)+'</div><div class="cal-event-title">'+esc(event.title)+'</div>'+
+    (badge?'<span class="cal-event-badge">'+badge+'</span>':'')+(event.end_day_offset?'':'<span class="cal-resize-handle" data-calendar-resize="'+event.id+'"></span>')+'</button>';
+}
+function renderCalendarBacklog(days){
+  var visible={};days.forEach(function(day){visible[day.day_num]=true;});
+  var items=scheduleSpotItems().filter(function(item){return visible[item.day_num];});
+  $('backlogCount').textContent=items.length;
+  $('backlogList').innerHTML=items.map(function(item){return '<div class="backlog-card"><div class="backlog-copy"><div class="backlog-day">DAY '+item.day_num+'</div><div class="backlog-title" title="'+esc(item.title)+'">'+esc(item.title)+'</div></div><button class="btn btn-xs" data-schedule-spot="'+esc(item.source_key)+'">安排</button></div>';}).join('')||'<div class="backlog-empty">这段日期的景点都已安排，或暂时没有景点。</div>';
+}
+function renderCalendar(){
+  var grid=$('calendarGrid'),scroll=$('calendarScroll');if(!grid||!scroll)return;
+  var previousTop=scroll.scrollTop,days=calendarVisibleDays();
+  $('calendarRange').textContent=calendarRangeLabel(days);renderCalendarBacklog(days);
+  if(!days.length){grid.innerHTML='<div class="calendar-empty">行程载入后会显示时间轴。</div>';return;}
+  grid.style.setProperty('--day-count',days.length);
+  var today=getTripTodayParts(),html='<div class="cal-head-spacer"></div>';
+  days.forEach(function(day){var parts=parseDayParts(day),isToday=parts&&parts.key===today.key;html+='<div class="cal-day-head'+(isToday?' today':'')+'"><div class="cal-head-date">'+(parts?(parts.month+'/'+parts.day):esc(day.date_text))+' · Day '+day.day_num+'</div><div class="cal-head-city">'+esc(day.city.replace(/->/g,' → '))+'</div></div>';});
+  html+='<div class="cal-time-axis">';for(var hour=0;hour<24;hour++)html+='<span class="cal-time-label" style="top:'+(hour*48)+'px">'+String(hour).padStart(2,'0')+':00</span>';html+='</div>';
+  days.forEach(function(day){
+    var events=layoutCalendarEvents(scheduleEvents.filter(function(event){return event.day_num===day.day_num;}));
+    html+='<div class="cal-day-col" data-calendar-day="'+day.day_num+'">'+events.map(calendarEventHtml).join('');
+    var parts=parseDayParts(day);if(parts&&parts.key===today.key){var now=new Date(),timeParts=new Intl.DateTimeFormat('en-GB',{timeZone:TRIP_TIME_ZONE,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(now),vals={};timeParts.forEach(function(p){if(p.type!=='literal')vals[p.type]=p.value;});var minute=Number(vals.hour)*60+Number(vals.minute);html+='<span class="calendar-now" style="top:'+Math.round(minute*.8)+'px"></span>';}
+    html+='</div>';
+  });
+  grid.innerHTML=html;
+  if(calendarNeedsFocus){
+    var dayNums=days.map(function(day){return day.day_num;}),visibleEvents=scheduleEvents.filter(function(event){return dayNums.indexOf(event.day_num)>=0;});
+    var earliest=visibleEvents.length?Math.min.apply(null,visibleEvents.map(function(event){return timeMinutes(event.start_time);})):8*60;
+    scroll.scrollTop=Math.max(0,earliest*.8-70);calendarNeedsFocus=false;
+  }else scroll.scrollTop=previousTop;
+}
+function setItineraryView(view){
+  itineraryView=view==='calendar'?'calendar':'cards';
+  document.querySelectorAll('[data-itinerary-view]').forEach(function(button){var active=button.getAttribute('data-itinerary-view')===itineraryView;button.classList.toggle('active',active);button.setAttribute('aria-selected',active?'true':'false');});
+  $('itineraryCards').classList.toggle('is-hidden',itineraryView!=='cards');$('calendarView').classList.toggle('is-hidden',itineraryView!=='calendar');
+  if(itineraryView==='calendar'){calendarNeedsFocus=true;renderCalendar();}
+}
+function navigateCalendar(direction){
+  if(!tripDays.length)return;var step=isCalendarMobile()?1:7,index=tripDayIndex(calendarStartDayNum);if(index<0)index=0;
+  if(direction==='focus'){var today=getTodayDay();index=today?tripDayIndex(today.day_num):0;}else index+=direction==='next'?step:-step;
+  index=Math.max(0,Math.min(tripDays.length-1,index));calendarStartDayNum=tripDays[index].day_num;calendarNeedsFocus=true;renderCalendar();
+}
+function populateScheduleDays(selected){
+  $('scheduleDay').innerHTML=tripDays.map(function(day){return '<option value="'+day.day_num+'"'+(day.day_num===selected?' selected':'')+'>Day '+day.day_num+' · '+esc(day.date_text)+' · '+esc(day.city.replace(/->/g,' → '))+'</option>';}).join('');
+}
+function openScheduleEdit(id,defaults){
+  var event=id?findById(scheduleEvents,id):null,data=event||defaults||{};
+  var dayNum=Number(data.day_num)||calendarStartDayNum||(tripDays[0]&&tripDays[0].day_num)||1;
+  $('scheduleEditTitle').textContent=event?'编辑时间安排':'添加时间安排';$('scheduleEditId').value=event?event.id:'';
+  $('scheduleSourceKey').value=data.source_key||'';$('scheduleSourceType').value=data.source_type||'manual';
+  $('scheduleTitle').value=data.title||'';populateScheduleDays(dayNum);$('scheduleCategory').value=data.category||'sightseeing';
+  $('scheduleStart').value=timeShort(data.start_time)||'09:00';$('scheduleEnd').value=timeShort(data.end_time)||'10:00';
+  $('scheduleEndsNextDay').checked=Number(data.end_day_offset)>0;$('scheduleLocation').value=data.location||'';
+  $('scheduleBooking').value=data.booking_status||'not_needed';$('scheduleNotes').value=data.notes||'';
+  $('scheduleDelete').classList.toggle('is-hidden',!event);
+  var sourceNote=$('scheduleSourceNote');sourceNote.classList.toggle('is-hidden',!data.source_key);sourceNote.textContent=data.source_type==='intercity'?'这条安排来自现有城际交通，日历中的修改不会改写原始交通卡片。':(data.source_type==='spot'?'安排后会从“待安排景点”移除；删除后会重新出现。':'');
+  $('scheduleEditOverlay').classList.add('show');setTimeout(function(){$('scheduleTitle').focus();},0);
+}
+function closeScheduleEdit(){$('scheduleEditOverlay').classList.remove('show');}
+async function saveScheduleEdit(){
+  var id=parseInt($('scheduleEditId').value,10),existing=isNaN(id)?null:findById(scheduleEvents,id);
+  var payload={day_num:Number($('scheduleDay').value),title:$('scheduleTitle').value.trim(),category:$('scheduleCategory').value,start_time:$('scheduleStart').value,end_time:$('scheduleEnd').value,end_day_offset:$('scheduleEndsNextDay').checked?1:0,location:$('scheduleLocation').value.trim(),notes:$('scheduleNotes').value.trim(),booking_status:$('scheduleBooking').value,source_type:$('scheduleSourceType').value||'manual',source_key:$('scheduleSourceKey').value||null};
+  if(!payload.title){alert('事项名称不能为空');return;}if(!payload.start_time||!payload.end_time){alert('请选择开始和结束时间');return;}
+  if(!payload.end_day_offset&&timeMinutes(payload.end_time)<=timeMinutes(payload.start_time)){alert('结束时间必须晚于开始时间；跨天安排请勾选“结束时间在次日”。');return;}
+  setButtonBusy('scheduleEditSave',true,'保存中…');
+  try{var saved=await saveScheduleEventToSupabase(payload,existing?existing.id:null,existing?existing.updated_at:null);if(existing)scheduleEvents=scheduleEvents.map(function(event){return event.id===saved.id?saved:event;});else scheduleEvents.push(saved);closeScheduleEdit();renderCalendar();setSBStatus(true,'已保存');}catch(e){showOperationError('时间安排保存失败',e);}finally{setButtonBusy('scheduleEditSave',false,'保存');}
+}
+async function deleteScheduleEdit(){
+  var id=parseInt($('scheduleEditId').value,10),existing=findById(scheduleEvents,id);if(!existing||!confirm('删除“'+existing.title+'”？'))return;
+  setButtonBusy('scheduleDelete',true,'删除中…');try{await deleteScheduleEventFromSupabase(id,existing.updated_at);scheduleEvents=scheduleEvents.filter(function(event){return event.id!==id;});closeScheduleEdit();renderCalendar();setSBStatus(true,'已保存');}catch(e){showOperationError('删除时间安排失败',e);}finally{setButtonBusy('scheduleDelete',false,'删除');}
 }
 
 /* ===== 指南渲染 ===== */
@@ -845,6 +1100,7 @@ function normalizeTodo(t) {
   if(section==='大毛行李')section='大毛的背包';if(section==='Kallen行李')section='Kallen的背包';
   return {id:t.id,updated_at:t.updated_at,section:textValue(section),item:textValue(t.item),note:textValue(t.note),date:textValue(t.date),done:!!t.done};
 }
+function normalizeScheduleEvent(event){return {id:event.id,updated_at:event.updated_at,day_num:Number(event.day_num),title:textValue(event.title),category:textValue(event.category)||'sightseeing',start_time:timeShort(event.start_time),end_time:timeShort(event.end_time),end_day_offset:Number(event.end_day_offset)||0,location:textValue(event.location),notes:textValue(event.notes),booking_status:textValue(event.booking_status)||'not_needed',source_type:textValue(event.source_type)||'manual',source_key:event.source_key||null};}
 function requireSession() {
   if(!supabase||!currentSession)throw new Error('登录已过期，请重新登录');
 }
@@ -857,12 +1113,14 @@ async function pullFromSupabase() {
       supabase.from('trip_days').select('*').order('day_num'),
       supabase.from('travel_guide').select('*').order('id'),
       supabase.from('todo_items').select('*').order('id'),
-      supabase.from('city_locations').select('*').order('city')
+      supabase.from('city_locations').select('*').order('city'),
+      supabase.from('schedule_events').select('*').order('day_num').order('start_time').order('id')
     ]);
     results.forEach(function(r){if(r.error)throw r.error;});
     tripDays=(results[0].data||[]).map(normalizeDay);
     travelGuide=(results[1].data||[]).map(normalizeGuide);
     todoItems=(results[2].data||[]).map(normalizeTodo);
+    scheduleEvents=(results[4].data||[]).map(normalizeScheduleEvent);
     cityCoords={};
     (results[3].data||[]).forEach(function(location){cityCoords[location.city]=[location.latitude,location.longitude];});
     setSBStatus(true,'已同步');
@@ -902,19 +1160,29 @@ async function toggleTodoInSupabase(id) {
   var saved=await saveTodoToSupabase({section:item.section,item:item.item,note:item.note,date:item.date,done:!item.done},item.id,item.updated_at);
   todoItems=todoItems.map(function(t){return t.id===saved.id?saved:t;});renderTodo();setSBStatus(true,'已保存');
 }
+async function saveScheduleEventToSupabase(event,id,expectedUpdatedAt){
+  requireSession();var payload={day_num:event.day_num,title:event.title,category:event.category,start_time:event.start_time,end_time:event.end_time,end_day_offset:Number(event.end_day_offset)||0,location:event.location||'',notes:event.notes||'',booking_status:event.booking_status||'not_needed',source_type:event.source_type||'manual',source_key:event.source_key||null,updated_at:new Date().toISOString()};
+  var query=id?supabase.from('schedule_events').update(payload).eq('id',id):supabase.from('schedule_events').insert(payload);if(id&&expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
+  var r=await query.select().maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('这条时间安排已被另一位成员修改，请刷新后重试');return normalizeScheduleEvent(r.data);
+}
+async function deleteScheduleEventFromSupabase(id,expectedUpdatedAt){
+  requireSession();var query=supabase.from('schedule_events').delete().eq('id',id);if(expectedUpdatedAt)query=query.eq('updated_at',expectedUpdatedAt);
+  var r=await query.select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('这条时间安排已被另一位成员修改，请刷新后重试');
+}
 function historyActionLabel(action) {
   return {insert:'添加',update:'修改',delete:'删除',restore:'恢复备份'}[action]||action;
 }
 function historyEntityLabel(entity) {
-  return {trip_days:'每日行程',travel_guide:'旅行指南',todo_items:'待办事项',backup:'完整备份'}[entity]||entity;
+  return {trip_days:'每日行程',travel_guide:'旅行指南',todo_items:'待办事项',schedule_events:'时间安排',backup:'完整备份'}[entity]||entity;
 }
 function historySummary(row) {
   var data=row.new_data||row.old_data||{};
   if(row.entity_table==='trip_days')return 'Day '+textValue(data.day_num)+' · '+textValue(data.city);
   if(row.entity_table==='travel_guide')return textValue(data.city)+' · '+textValue(data.content).slice(0,48);
   if(row.entity_table==='todo_items')return textValue(data.section)+' · '+textValue(data.item);
+  if(row.entity_table==='schedule_events')return 'Day '+textValue(data.day_num)+' · '+textValue(data.start_time).slice(0,5)+' '+textValue(data.title);
   var before=row.old_data||{},after=row.new_data||{};
-  return '行程 '+((before.tripDays||[]).length)+'→'+((after.tripDays||[]).length)+' 天，待办 '+((before.todoItems||[]).length)+'→'+((after.todoItems||[]).length)+' 条';
+  return '行程 '+((before.tripDays||[]).length)+'→'+((after.tripDays||[]).length)+' 天，时间安排 '+((before.scheduleEvents||[]).length)+'→'+((after.scheduleEvents||[]).length)+' 条';
 }
 function renderHistory() {
   if(!historyRows.length){$('historyList').innerHTML='<div class="history-empty">还没有修改记录</div>';return;}
@@ -954,7 +1222,8 @@ async function replaceAllData(data) {
   var tripPayload=data.tripDays.map(function(d){return {day_num:Number(d.day_num),date_text:textValue(d.date_text),city:textValue(d.city),spots:textValue(d.spots),spots_cn:textValue(d.spots_cn),hotel:textValue(d.hotel),intercity:Array.isArray(d.intercity)?d.intercity:[],local_transport:textValue(d.local_transport),notes:textValue(d.notes)};});
   var guidePayload=data.travelGuide.map(function(g){return {city:textValue(g.city),category:textValue(g.category),content:textValue(g.content),sort_order:Number(g.sort_order)||0};});
   var todoPayload=data.todoItems.map(function(t){return {section:textValue(t.section),item:textValue(t.item),note:textValue(t.note),date:textValue(t.date),done:!!t.done};});
-  var r=await supabase.rpc('restore_trip_backup',{p_trip_days:tripPayload,p_travel_guide:guidePayload,p_todo_items:todoPayload});
+  var schedulePayload=(data.scheduleEvents||[]).map(function(event){return {day_num:Number(event.day_num),title:textValue(event.title),category:textValue(event.category)||'sightseeing',start_time:timeShort(event.start_time),end_time:timeShort(event.end_time),end_day_offset:Number(event.end_day_offset)||0,location:textValue(event.location),notes:textValue(event.notes),booking_status:textValue(event.booking_status)||'not_needed',source_type:textValue(event.source_type)||'manual',source_key:event.source_key||null};});
+  var r=await supabase.rpc('restore_trip_backup_v2',{p_trip_days:tripPayload,p_travel_guide:guidePayload,p_todo_items:todoPayload,p_schedule_events:schedulePayload});
   if(r.error)throw r.error;
   await pullFromSupabase();renderAll();
 }
@@ -982,7 +1251,7 @@ function showLoginForm() {
 }
 function showPasswordRecovery(session) {
   passwordRecoveryMode=true;currentSession=session||currentSession;
-  tripDays=[];travelGuide=[];todoItems=[];renderAll();
+  tripDays=[];travelGuide=[];todoItems=[];scheduleEvents=[];renderAll();
   $('appShell').classList.add('is-hidden');$('authGate').classList.remove('is-hidden');
   $('authTitle').textContent='设置新密码';
   $('authDescription').textContent='链接已验证。设置完成后会直接进入旅行工作台。';
@@ -990,7 +1259,7 @@ function showPasswordRecovery(session) {
   setAuthMessage('请输入至少 8 位的新密码。');setTimeout(function(){$('newPassword').focus();},0);
 }
 function showSignedOutApp(message,isError) {
-  currentSession=null;tripDays=[];travelGuide=[];todoItems=[];renderAll();
+  currentSession=null;tripDays=[];travelGuide=[];todoItems=[];scheduleEvents=[];renderAll();
   $('appShell').classList.add('is-hidden');$('authGate').classList.remove('is-hidden');showLoginForm();
   if(message)setAuthMessage(message,!!isError);
 }
@@ -1133,10 +1402,11 @@ function renderMap() {
 function exportJSON() {
   if(!confirm('备份文件包含完整行程、住宿和交通信息。请只保存在私人设备上，继续导出吗？'))return;
   var data={
-    version:2,
+    version:3,
     tripDays:tripDays.map(function(d){return {day_num:d.day_num,date_text:d.date_text,city:d.city,spots:d.spots,spots_cn:d.spots_cn,hotel:d.hotel,intercity:d.intercity,local_transport:d.local_transport,notes:d.notes};}),
     travelGuide:travelGuide.map(function(g){return {city:g.city,category:g.category,content:g.content,sort_order:Number(g.sort_order)||0};}),
     todoItems:todoItems.map(function(t){return {section:t.section,item:t.item,note:t.note,date:t.date,done:t.done};}),
+    scheduleEvents:scheduleEvents.map(function(event){return {day_num:event.day_num,title:event.title,category:event.category,start_time:timeShort(event.start_time),end_time:timeShort(event.end_time),end_day_offset:event.end_day_offset,location:event.location,notes:event.notes,booking_status:event.booking_status,source_type:event.source_type,source_key:event.source_key};}),
     exportedAt:new Date().toISOString()
   };
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -1149,9 +1419,11 @@ function importJSON(file){
     try{
       var data=JSON.parse(e.target.result);
       if(!data||!Array.isArray(data.tripDays)||!Array.isArray(data.travelGuide)||!Array.isArray(data.todoItems))throw Error('备份必须包含 tripDays、travelGuide 和 todoItems 三个数组');
+      if(data.scheduleEvents!=null&&!Array.isArray(data.scheduleEvents))throw Error('scheduleEvents 必须是数组');
+      if(!data.scheduleEvents)data.scheduleEvents=[];
       var allowed={practical:true,food:true,shopping:true,fun_fact:true};
       if(data.travelGuide.some(function(g){return !allowed[g.category];}))throw Error('指南类别不合法');
-      if(!confirm('将用备份覆盖数据库中的 '+data.tripDays.length+' 天行程 / '+data.todoItems.length+' 条待办。系统会保留一条可撤销历史，继续吗？'))return;
+      if(!confirm('将用备份覆盖数据库中的 '+data.tripDays.length+' 天行程 / '+data.todoItems.length+' 条待办 / '+data.scheduleEvents.length+' 条时间安排。系统会保留一条可撤销历史，继续吗？'))return;
       setSBStatus(false,'事务恢复中…');await replaceAllData(data);alert('备份已完整恢复并同步');
     }catch(err){showOperationError('导入失败',err);}
   };
@@ -1167,12 +1439,46 @@ function switchTab(name) {
   $('tab-'+name).classList.add('active');
   if(name==='map') setTimeout(function(){ if(map)map.invalidateSize(); else if(!mapFailed)initMap(); },80);
 }
-function scrollToDay(dayNum){ switchTab('itinerary');setTimeout(function(){ var el=$('day-'+dayNum);if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); },120); }
+function scrollToDay(dayNum){ switchTab('itinerary');setItineraryView('cards');setTimeout(function(){ var el=$('day-'+dayNum);if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); },120); }
+
+function editableSchedulePayload(event){return {day_num:event.day_num,title:event.title,category:event.category,start_time:timeShort(event.start_time),end_time:timeShort(event.end_time),end_day_offset:event.end_day_offset,location:event.location,notes:event.notes,booking_status:event.booking_status,source_type:event.source_type,source_key:event.source_key};}
+function beginCalendarPointer(e){
+  if(e.pointerType!=='mouse'||e.button!==0)return;var eventEl=e.target.closest('.cal-event');if(!eventEl)return;
+  var item=findById(scheduleEvents,parseInt(eventEl.getAttribute('data-schedule-id'),10));if(!item)return;
+  calendarPointerState={item:item,element:eventEl,mode:e.target.closest('[data-calendar-resize]')?'resize':'move',startX:e.clientX,startY:e.clientY,grabOffset:e.clientY-eventEl.getBoundingClientRect().top,moved:false,ghost:null};
+  window.addEventListener('pointermove',moveCalendarPointer);window.addEventListener('pointerup',endCalendarPointer,{once:true});
+}
+function moveCalendarPointer(e){
+  var state=calendarPointerState;if(!state)return;
+  if(!state.moved&&Math.hypot(e.clientX-state.startX,e.clientY-state.startY)<5)return;
+  if(!state.moved){state.moved=true;state.ghost=document.createElement('div');state.ghost.className='drag-ghost';state.ghost.textContent=state.mode==='resize'?'调整时长 · '+state.item.title:'移动 · '+state.item.title;document.body.appendChild(state.ghost);document.body.style.userSelect='none';}
+  e.preventDefault();state.ghost.style.left=(e.clientX+14)+'px';state.ghost.style.top=(e.clientY+12)+'px';
+}
+async function endCalendarPointer(e){
+  window.removeEventListener('pointermove',moveCalendarPointer);var state=calendarPointerState;calendarPointerState=null;if(!state)return;
+  if(state.ghost)state.ghost.remove();document.body.style.userSelect='';if(!state.moved)return;
+  suppressCalendarClickUntil=Date.now()+500;var target=document.elementFromPoint(e.clientX,e.clientY),col=target&&target.closest('.cal-day-col');
+  if(state.mode==='resize')col=state.element.closest('.cal-day-col');if(!col)return;
+  var rect=col.getBoundingClientRect(),payload=editableSchedulePayload(state.item),start=timeMinutes(payload.start_time),duration=scheduleDuration(state.item);
+  if(state.mode==='move'){
+    start=Math.round(((e.clientY-rect.top-state.grabOffset)/.8)/30)*30;start=Math.max(0,Math.min(1410,start));payload.day_num=Number(col.getAttribute('data-calendar-day'));
+    var endTotal=start+duration;payload.start_time=minutesTime(start);payload.end_time=minutesTime(endTotal);payload.end_day_offset=Math.min(2,Math.floor(endTotal/1440));
+  }else{
+    var end=Math.round(((e.clientY-rect.top)/.8)/30)*30;end=Math.max(start+30,Math.min(1440,end));payload.end_time=minutesTime(end);payload.end_day_offset=end===1440?1:0;
+  }
+  setSBStatus(false,'保存中…');
+  try{var saved=await saveScheduleEventToSupabase(payload,state.item.id,state.item.updated_at);scheduleEvents=scheduleEvents.map(function(event){return event.id===saved.id?saved:event;});renderCalendar();setSBStatus(true,'已保存');}catch(err){showOperationError('时间调整失败',err);try{await pullFromSupabase();renderCalendar();}catch(ignore){}}
+}
 
 /* ===== 事件 ===== */
 function bindEvents() {
   $('tabNav').addEventListener('click',function(e){ var b=e.target.closest('.tab-btn');if(b)switchTab(b.getAttribute('data-tab')); });
   document.addEventListener('click',async function(e){
+    var viewButton=e.target.closest('[data-itinerary-view]');if(viewButton){setItineraryView(viewButton.getAttribute('data-itinerary-view'));return;}
+    var calNav=e.target.closest('[data-calendar-nav]');if(calNav){navigateCalendar(calNav.getAttribute('data-calendar-nav'));return;}
+    var scheduleEvent=e.target.closest('[data-schedule-id]');if(scheduleEvent){if(Date.now()<suppressCalendarClickUntil)return;openScheduleEdit(parseInt(scheduleEvent.getAttribute('data-schedule-id'),10));return;}
+    var scheduleSpot=e.target.closest('[data-schedule-spot]');if(scheduleSpot){var sourceKey=scheduleSpot.getAttribute('data-schedule-spot'),spot=scheduleSpotItems().find(function(item){return item.source_key===sourceKey;});if(spot)openScheduleEdit(null,{day_num:spot.day_num,title:spot.title,category:'sightseeing',start_time:'09:00',end_time:'10:00',booking_status:'not_needed',source_type:'spot',source_key:spot.source_key,notes:spot.subtitle});return;}
+    var dayColumn=e.target.closest('.cal-day-col');if(dayColumn&&e.target===dayColumn){var rect=dayColumn.getBoundingClientRect(),minute=Math.round(((e.clientY-rect.top)/.8)/30)*30;minute=Math.max(0,Math.min(1410,minute));var endMinute=minute+60;openScheduleEdit(null,{day_num:Number(dayColumn.getAttribute('data-calendar-day')),start_time:minutesTime(minute),end_time:minutesTime(endMinute),end_day_offset:endMinute>=1440?1:0,category:'sightseeing',source_type:'manual'});return;}
     var mapCity=e.target.closest('[data-map-city]');if(mapCity){selectMapCity(mapCity.getAttribute('data-map-city'),true);return;}
     var mapAction=e.target.closest('[data-map-action]');if(mapAction){var action=mapAction.getAttribute('data-map-action');if(action==='fit')fitMapRoute();if(action==='today'){var today=getTodayDay();if(today)selectMapCity(destCity(today),true);}return;}
     var gdel=e.target.closest('[data-gdel]');
@@ -1212,7 +1518,13 @@ function bindEvents() {
   $('todoEditOverlay').addEventListener('click',function(e){ if(e.target===this)closeTodoEdit(); });
   $('historyClose').addEventListener('click',closeHistory);
   $('historyOverlay').addEventListener('click',function(e){if(e.target===this)closeHistory();});
-  window.addEventListener('resize',function(){ if(map)map.invalidateSize(); });
+  $('scheduleAddBtn').addEventListener('click',function(){openScheduleEdit(null,{day_num:calendarStartDayNum,start_time:'09:00',end_time:'10:00',category:'sightseeing',source_type:'manual'});});
+  $('scheduleEditCancel').addEventListener('click',closeScheduleEdit);
+  $('scheduleEditSave').addEventListener('click',saveScheduleEdit);
+  $('scheduleDelete').addEventListener('click',deleteScheduleEdit);
+  $('scheduleEditOverlay').addEventListener('click',function(e){if(e.target===this)closeScheduleEdit();});
+  document.addEventListener('pointerdown',beginCalendarPointer);
+  window.addEventListener('resize',function(){ if(map)map.invalidateSize();if(itineraryView==='calendar')renderCalendar(); });
   document.addEventListener('visibilitychange',async function(){
     if(document.visibilityState==='visible'&&currentSession){try{await pullFromSupabase();renderAll();}catch(err){setSBStatus(false,'同步失败');console.error(err);}}
   });
@@ -1230,3 +1542,4 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
+
