@@ -30,6 +30,13 @@ body { font-family:var(--sans);background:var(--bg);color:var(--text);line-heigh
 .auth-card input { width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:9px;font:inherit;background:var(--bg);outline:none;margin-bottom:12px; }
 .auth-card input:focus { border-color:var(--accent); }
 .auth-card .btn { width:100%;justify-content:center; }
+.auth-password-wrap { position:relative; }
+.auth-password-wrap input { padding-right:64px; }
+.auth-password-toggle { position:absolute;right:8px;top:50%;transform:translateY(-68%);border:0;background:transparent;color:var(--blue);font:600 12px var(--sans);padding:7px;cursor:pointer; }
+.auth-actions { display:grid;gap:8px; }
+.auth-card .auth-link-btn { min-height:34px;border:0;background:transparent;color:var(--blue); }
+.auth-card .auth-link-btn:hover { background:var(--blue-soft);color:var(--blue); }
+.auth-note { margin-top:14px;font-size:11.5px;color:var(--text3);text-align:center; }
 .auth-message { min-height:22px;margin-top:12px;font-size:13px;color:var(--text2); }
 .auth-message.error { color:var(--red); }
 .history-modal { max-width:680px; }
@@ -257,14 +264,33 @@ header { background:var(--bg);border-bottom:1px solid var(--border-light);paddin
 <body>
 <div class="auth-gate" id="authGate">
   <div class="auth-card">
-    <h1>旅行工作台</h1>
-    <p>私密行程。使用已获授权的邮箱接收登录链接，登录后才会加载任何行程数据。</p>
+    <h1 id="authTitle">旅行工作台</h1>
+    <p id="authDescription">私密行程，仅限两位成员。登录一次后会在这台设备上保持会话。</p>
     <form id="authForm">
       <label for="authEmail">邮箱</label>
       <input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
-      <button class="btn btn-accent" id="authSubmit" type="submit">发送登录链接</button>
+      <label for="authPassword">密码</label>
+      <div class="auth-password-wrap">
+        <input id="authPassword" type="password" autocomplete="current-password" required placeholder="输入密码">
+        <button class="auth-password-toggle" id="authPasswordToggle" type="button" aria-label="显示密码">显示</button>
+      </div>
+      <div class="auth-actions">
+        <button class="btn btn-accent" id="authSubmit" type="submit">登录</button>
+        <button class="btn auth-link-btn" id="authReset" type="button">忘记密码 / 首次设置</button>
+      </div>
+    </form>
+    <form id="passwordResetForm" class="is-hidden">
+      <label for="newPassword">新密码</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="至少 8 位">
+      <label for="confirmPassword">再次输入</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="再次输入新密码">
+      <div class="auth-actions">
+        <button class="btn btn-accent" id="passwordResetSubmit" type="submit">保存新密码</button>
+        <button class="btn auth-link-btn" id="passwordResetCancel" type="button">取消并返回登录</button>
+      </div>
     </form>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+    <div class="auth-note">密码只交给 Supabase 验证，不会写入网页代码。</div>
   </div>
 </div>
 
@@ -739,8 +765,9 @@ function closeTodoEdit() { $('todoEditOverlay').classList.remove('show'); }
 /* ===== Supabase + 身份验证 ===== */
 var currentSession = null;
 var refreshInFlight = null;
-var magicLinkCooldownTimer = null;
-var MAGIC_LINK_COOLDOWN_KEY = 'wb_eutrip_magic_link_cooldown';
+var passwordRecoveryMode = false;
+var passwordResetCooldownTimer = null;
+var PASSWORD_RESET_COOLDOWN_KEY = 'wb_eutrip_password_reset_cooldown';
 
 function loadSupabaseSDK() {
   return new Promise(function(resolve,reject){
@@ -769,34 +796,34 @@ function consumeAuthError() {
   var params=new URLSearchParams(location.hash.replace(/^#/,''));
   var description=params.get('error_description'),code=params.get('error_code');
   if(description){
-    var message=code==='otp_expired'?'登录链接已失效或已使用，请重新申请一封邮件。':description.replace(/\+/g,' ');
+    var message=code==='otp_expired'?'链接已失效或已使用，请重新申请密码设置邮件。':description.replace(/\+/g,' ');
     setAuthMessage(message,true);history.replaceState(null,'',location.pathname+location.search);
   }
 }
 function setButtonBusy(id,busy,label) {
   var btn=$(id);if(!btn)return;btn.disabled=!!busy;btn.textContent=label;
 }
-function magicLinkCooldownRemaining() {
-  var until=Number(localStorage.getItem(MAGIC_LINK_COOLDOWN_KEY)||0);
+function passwordResetCooldownRemaining() {
+  var until=Number(localStorage.getItem(PASSWORD_RESET_COOLDOWN_KEY)||0);
   return Math.max(0,Math.ceil((until-Date.now())/1000));
 }
-function updateMagicLinkCooldownButton() {
-  var btn=$('authSubmit'),remaining=magicLinkCooldownRemaining();if(!btn)return;
+function updatePasswordResetCooldownButton() {
+  var btn=$('authReset'),remaining=passwordResetCooldownRemaining();if(!btn)return;
   if(remaining<=0){
-    localStorage.removeItem(MAGIC_LINK_COOLDOWN_KEY);btn.disabled=false;btn.textContent='发送登录链接';
-    if(magicLinkCooldownTimer){clearInterval(magicLinkCooldownTimer);magicLinkCooldownTimer=null;}
+    localStorage.removeItem(PASSWORD_RESET_COOLDOWN_KEY);btn.disabled=false;btn.textContent='忘记密码 / 首次设置';
+    if(passwordResetCooldownTimer){clearInterval(passwordResetCooldownTimer);passwordResetCooldownTimer=null;}
     return;
   }
   var minutes=Math.floor(remaining/60),seconds=String(remaining%60).padStart(2,'0');
-  btn.disabled=true;btn.textContent='请 '+minutes+':'+seconds+' 后重试';
+  btn.disabled=true;btn.textContent='可在 '+minutes+':'+seconds+' 后重发';
 }
-function setMagicLinkCooldown(seconds) {
-  localStorage.setItem(MAGIC_LINK_COOLDOWN_KEY,String(Date.now()+seconds*1000));
-  if(magicLinkCooldownTimer)clearInterval(magicLinkCooldownTimer);
-  updateMagicLinkCooldownButton();magicLinkCooldownTimer=setInterval(updateMagicLinkCooldownButton,1000);
+function setPasswordResetCooldown(seconds) {
+  localStorage.setItem(PASSWORD_RESET_COOLDOWN_KEY,String(Date.now()+seconds*1000));
+  if(passwordResetCooldownTimer)clearInterval(passwordResetCooldownTimer);
+  updatePasswordResetCooldownButton();passwordResetCooldownTimer=setInterval(updatePasswordResetCooldownButton,1000);
 }
-function restoreMagicLinkCooldown() {
-  if(magicLinkCooldownRemaining()>0){updateMagicLinkCooldownButton();magicLinkCooldownTimer=setInterval(updateMagicLinkCooldownButton,1000);}
+function restorePasswordResetCooldown() {
+  if(passwordResetCooldownRemaining()>0){updatePasswordResetCooldownButton();passwordResetCooldownTimer=setInterval(updatePasswordResetCooldownButton,1000);}
 }
 function retryTimeAfter(seconds) {
   return new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(Date.now()+seconds*1000));
@@ -932,7 +959,7 @@ async function replaceAllData(data) {
   await pullFromSupabase();renderAll();
 }
 async function showAuthenticatedApp(session) {
-  currentSession=session;setAuthMessage('');
+  passwordRecoveryMode=false;currentSession=session;setAuthMessage('');
   $('authGate').classList.add('is-hidden');$('appShell').classList.remove('is-hidden');
   try {
     await pullFromSupabase();
@@ -946,10 +973,29 @@ async function showAuthenticatedApp(session) {
     setAuthMessage('无法读取私密行程：'+(e.message||'请稍后重试'),true);
   }
 }
+function showLoginForm() {
+  passwordRecoveryMode=false;
+  $('authTitle').textContent='旅行工作台';
+  $('authDescription').textContent='私密行程，仅限两位成员。登录一次后会在这台设备上保持会话。';
+  $('authForm').classList.remove('is-hidden');$('passwordResetForm').classList.add('is-hidden');
+  $('newPassword').value='';$('confirmPassword').value='';
+}
+function showPasswordRecovery(session) {
+  passwordRecoveryMode=true;currentSession=session||currentSession;
+  tripDays=[];travelGuide=[];todoItems=[];renderAll();
+  $('appShell').classList.add('is-hidden');$('authGate').classList.remove('is-hidden');
+  $('authTitle').textContent='设置新密码';
+  $('authDescription').textContent='链接已验证。设置完成后会直接进入旅行工作台。';
+  $('authForm').classList.add('is-hidden');$('passwordResetForm').classList.remove('is-hidden');
+  setAuthMessage('请输入至少 8 位的新密码。');setTimeout(function(){$('newPassword').focus();},0);
+}
 function showSignedOutApp(message,isError) {
   currentSession=null;tripDays=[];travelGuide=[];todoItems=[];renderAll();
-  $('appShell').classList.add('is-hidden');$('authGate').classList.remove('is-hidden');
+  $('appShell').classList.add('is-hidden');$('authGate').classList.remove('is-hidden');showLoginForm();
   if(message)setAuthMessage(message,!!isError);
+}
+function isPasswordRecoveryUrl() {
+  var params=new URLSearchParams(location.hash.replace(/^#/,''));return params.get('type')==='recovery';
 }
 async function initSupabase() {
   try {
@@ -957,34 +1003,83 @@ async function initSupabase() {
     supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
     supabase.auth.onAuthStateChange(function(event,session){
       setTimeout(function(){
+        if(event==='PASSWORD_RECOVERY'&&session){showPasswordRecovery(session);return;}
+        if(passwordRecoveryMode)return;
         if(session&&(!currentSession||session.user.id!==currentSession.user.id))showAuthenticatedApp(session);
         else if(!session&&currentSession)showSignedOutApp();
       },0);
     });
     var sessionResult=await supabase.auth.getSession();
     if(sessionResult.error)throw sessionResult.error;
-    if(sessionResult.data.session)await showAuthenticatedApp(sessionResult.data.session);else showSignedOutApp();
+    if(sessionResult.data.session){
+      if(isPasswordRecoveryUrl())showPasswordRecovery(sessionResult.data.session);else await showAuthenticatedApp(sessionResult.data.session);
+    }else showSignedOutApp();
   } catch(e) {
     supabase=null;showSignedOutApp('登录服务加载失败，请检查网络后刷新。',true);console.error(e);
   }
 }
-async function sendMagicLink(event) {
+function authLoginErrorMessage(error) {
+  if(error&&(error.code==='invalid_credentials'||/invalid login credentials/i.test(error.message||'')))return '邮箱或密码不正确。第一次使用或忘记密码时，请点下方“忘记密码 / 首次设置”。';
+  if(error&&error.code==='email_not_confirmed')return '邮箱尚未确认，请先完成邮箱验证。';
+  if(error&&error.status===429)return '尝试次数过多，请稍后再试。';
+  return '登录失败：'+(error&&error.message?error.message:'请稍后重试');
+}
+async function signInWithPassword(event) {
   event.preventDefault();if(!supabase){setAuthMessage('登录服务尚未加载，请稍后重试。',true);return;}
-  if(magicLinkCooldownRemaining()>0){updateMagicLinkCooldownButton();return;}
-  var email=$('authEmail').value.trim().toLowerCase();if(!email)return;
-  setButtonBusy('authSubmit',true,'发送中…');setAuthMessage('');
+  var email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value;
+  if(!email||!password)return;
+  setButtonBusy('authSubmit',true,'登录中…');setAuthMessage('');
   try {
-    var r=await supabase.auth.signInWithOtp({email:email,options:{emailRedirectTo:APP_URL,shouldCreateUser:false}});
+    var r=await supabase.auth.signInWithPassword({email:email,password:password});
     if(r.error)throw r.error;
-    setMagicLinkCooldown(60);setAuthMessage('登录链接已发送，请使用最新一封邮件。链接只能使用一次。');
+    $('authPassword').value='';
+    if(r.data&&r.data.session&&(!currentSession||currentSession.user.id!==r.data.session.user.id))await showAuthenticatedApp(r.data.session);
+  } catch(e) {
+    setAuthMessage(authLoginErrorMessage(e),true);
+  }
+  finally { setButtonBusy('authSubmit',false,'登录'); }
+}
+async function requestPasswordReset() {
+  if(!supabase){setAuthMessage('登录服务尚未加载，请稍后重试。',true);return;}
+  if(passwordResetCooldownRemaining()>0){updatePasswordResetCooldownButton();return;}
+  var emailInput=$('authEmail'),email=emailInput.value.trim().toLowerCase();
+  if(!email){emailInput.reportValidity();return;}
+  setButtonBusy('authReset',true,'发送中…');setAuthMessage('');
+  try {
+    var r=await supabase.auth.resetPasswordForEmail(email,{redirectTo:APP_URL});if(r.error)throw r.error;
+    setPasswordResetCooldown(60);setAuthMessage('如果这是已授权账号，密码设置邮件已经发出。请使用最新一封邮件。');
   } catch(e) {
     if(e&&e.code==='over_email_send_rate_limit'){
-      setMagicLinkCooldown(3600);setAuthMessage('Supabase 邮件额度暂时用完，请在 '+retryTimeAfter(3600)+' 后再试。',true);
-    } else if(e&&e.status===429){
-      setMagicLinkCooldown(60);setAuthMessage('请求太频繁，请在 '+retryTimeAfter(60)+' 后再试。',true);
-    } else setAuthMessage('发送失败：'+(e.message||'请稍后重试'),true);
+      setPasswordResetCooldown(3600);setAuthMessage('邮件额度暂时用完，请在 '+retryTimeAfter(3600)+' 后再试。',true);
+    }else if(e&&e.status===429){
+      setPasswordResetCooldown(60);setAuthMessage('请求太频繁，请在 '+retryTimeAfter(60)+' 后再试。',true);
+    }else setAuthMessage('发送失败：'+(e.message||'请稍后重试'),true);
+  } finally {
+    if(passwordResetCooldownRemaining()>0)updatePasswordResetCooldownButton();else setButtonBusy('authReset',false,'忘记密码 / 首次设置');
   }
-  finally { if(magicLinkCooldownRemaining()>0)updateMagicLinkCooldownButton();else setButtonBusy('authSubmit',false,'发送登录链接'); }
+}
+async function saveNewPassword(event) {
+  event.preventDefault();
+  var password=$('newPassword').value,confirmation=$('confirmPassword').value;
+  if(password.length<8){setAuthMessage('新密码至少需要 8 位。',true);return;}
+  if(password!==confirmation){setAuthMessage('两次输入的密码不一致。',true);return;}
+  if(!supabase||!currentSession){setAuthMessage('密码设置链接已失效，请重新申请。',true);return;}
+  setButtonBusy('passwordResetSubmit',true,'保存中…');setAuthMessage('');
+  try {
+    var r=await supabase.auth.updateUser({password:password});if(r.error)throw r.error;
+    var session=currentSession;history.replaceState(null,'',location.pathname+location.search);
+    passwordRecoveryMode=false;$('newPassword').value='';$('confirmPassword').value='';
+    await showAuthenticatedApp(session);setSBStatus(true,'密码已更新');
+  } catch(e) { setAuthMessage('密码保存失败：'+(e.message||'请重新申请设置链接'),true); }
+  finally { setButtonBusy('passwordResetSubmit',false,'保存新密码'); }
+}
+async function cancelPasswordRecovery() {
+  history.replaceState(null,'',location.pathname+location.search);
+  if(supabase)await supabase.auth.signOut();showSignedOutApp('已取消密码设置。');
+}
+function togglePasswordVisibility() {
+  var input=$('authPassword'),button=$('authPasswordToggle'),show=input.type==='password';
+  input.type=show?'text':'password';button.textContent=show?'隐藏':'显示';button.setAttribute('aria-label',show?'隐藏密码':'显示密码');
 }
 async function logout() {
   if(supabase)await supabase.auth.signOut();showSignedOutApp('已安全退出。');
@@ -1100,7 +1195,11 @@ function bindEvents() {
   $('btnImport').addEventListener('click',function(){ $('importFile').click(); });
   $('btnHistory').addEventListener('click',openHistory);
   $('btnLogout').addEventListener('click',logout);
-  $('authForm').addEventListener('submit',sendMagicLink);
+  $('authForm').addEventListener('submit',signInWithPassword);
+  $('authReset').addEventListener('click',requestPasswordReset);
+  $('authPasswordToggle').addEventListener('click',togglePasswordVisibility);
+  $('passwordResetForm').addEventListener('submit',saveNewPassword);
+  $('passwordResetCancel').addEventListener('click',cancelPasswordRecovery);
   $('importFile').addEventListener('change',function(e){ if(e.target.files[0]){importJSON(e.target.files[0]);e.target.value='';} });
   $('editCancel').addEventListener('click',closeEdit);
   $('editSave').addEventListener('click',saveEdit);
@@ -1124,7 +1223,7 @@ function renderAll() { updateTodayBanner(); renderHeroStats(); renderRouteStrip(
 function boot() {
   try{
     ['wb_eutrip2_days','wb_eutrip2_guide','wb_eutrip2_todo','wb_eutrip2_pin'].forEach(function(key){localStorage.removeItem(key);});
-    loadData();bindEvents();renderAll();consumeAuthError();restoreMagicLinkCooldown();initSupabase();
+    loadData();bindEvents();renderAll();consumeAuthError();restorePasswordResetCooldown();initSupabase();
   }catch(e){setAuthMessage('初始化异常，请刷新。',true);console.error(e);}
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
